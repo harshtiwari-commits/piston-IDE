@@ -1,0 +1,68 @@
+# Runner-PC stack (Windows + Docker Desktop/WSL 2, PRD §9).
+# Copy this folder to the runner PC (e.g. C:\coding-relay-runner), set the
+# env vars below, then:  docker compose up -d
+#
+# Security shape:
+#   piston    - privileged, port 2000 NEVER published to the host/LAN
+#   proxy     - auth proxy in front of Piston (Docker-internal only)
+#   cloudflared - outbound tunnel to the fixed hostname -> proxy:8080
+# Language packages live in the named volume (Linux VM), never on C:\.
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston:latest  # PIN the digest after Phase 1 (PRD Appendix A)
+    container_name: coding-relay-piston
+    restart: unless-stopped
+    privileged: true
+    tmpfs:
+      - /tmp:exec,size=512m
+    volumes:
+      - piston_packages:/piston/packages
+    environment:
+      PISTON_DISABLE_NETWORKING: "true"
+      # Server ceilings (PRD §10.1) — tune in Phase 1, then freeze.
+      PISTON_RUN_TIMEOUT: "5000"
+      PISTON_RUN_CPU_TIME: "5000"
+      PISTON_COMPILE_TIMEOUT: "15000"
+      PISTON_COMPILE_CPU_TIME: "15000"
+      PISTON_RUN_MEMORY_LIMIT: "536870912"
+      PISTON_COMPILE_MEMORY_LIMIT: "1073741824"
+      PISTON_OUTPUT_MAX_SIZE: "65536"
+      PISTON_MAX_PROCESS_COUNT: "64"
+      PISTON_MAX_OPEN_FILES: "64"
+      PISTON_MAX_FILE_SIZE: "10000000"
+      PISTON_MAX_CONCURRENT_JOBS: "16"
+      PISTON_LIMIT_OVERRIDES: '{"java":{"run_memory_limit":1073741824}}'
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks: [runner]
+
+  proxy:
+    build:
+      context: ..
+      dockerfile: Dockerfile.proxy
+    container_name: coding-relay-runner-proxy
+    restart: unless-stopped
+    environment:
+      RUNNER_SECRET: ${RUNNER_SECRET:?set RUNNER_SECRET}
+      PISTON_INTERNAL_URL: http://piston:2000
+    depends_on: [piston]
+    networks: [runner]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: coding-relay-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on: [proxy]
+    networks: [runner]
+
+volumes:
+  piston_packages:
+
+networks:
+  # No service publishes a host port. cloudflared only needs OUTBOUND
+  # access to Cloudflare's edge, so the network is not marked internal.
+  runner:
