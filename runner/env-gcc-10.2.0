@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+# Put 'export' statements here for environment variables
+export PATH=/piston/packages/gcc/10.2.0/bin:$PATH
+export LD_LIBRARY_PATH="/piston/packages/gcc/10.2.0/lib:/piston/packages/gcc/10.2.0/lib64" # Need this to properly link Fortran
