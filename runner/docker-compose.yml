@@ -9,7 +9,7 @@
 # Language packages live in the named volume (Linux VM), never on C:\.
 services:
   piston:
-    image: ghcr.io/engineer-man/piston:latest  # PIN the digest after Phase 1 (PRD Appendix A)
+    image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
     container_name: coding-relay-piston
     restart: unless-stopped
     privileged: true
