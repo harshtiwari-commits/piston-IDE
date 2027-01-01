@@ -5,3 +5,7 @@ __pycache__/
 coding_relay.db
 .pytest_cache/
 *.egg-info/
+runner/.env
+runner/env-*
+runner/runtimes.json
+runner/docker-compose.local.yml
