@@ -184,9 +184,13 @@ class PistonRunner(BaseRunner):
             result.timed_out = True
         if run.status in ("OL", "EL"):
             result.output_limited = True
-        if run.signal in _MEMORY_SIGNALS and request.run_memory_limit:
-            # Memory evidence: killed by signal while at/near the limit.
-            if run.memory_bytes is not None and run.memory_bytes >= int(
+        # Killed by SIGKILL (signal, or exit code 137 with no signal reported).
+        # Piston reports the memory kill this way, with status RE and code 137.
+        sigkill_like = run.signal in _MEMORY_SIGNALS or run.code == 137
+        if sigkill_like and request.run_memory_limit and not result.timed_out:
+            # Memory evidence: absent memory reading counts as limit-hit;
+            # a reading near the limit also counts.
+            if run.memory_bytes is None or run.memory_bytes >= int(
                 request.run_memory_limit * 0.9
             ):
                 result.memory_limited = True
