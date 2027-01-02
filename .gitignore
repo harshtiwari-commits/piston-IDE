@@ -9,3 +9,4 @@ runner/.env
 runner/env-*
 runner/runtimes.json
 runner/docker-compose.local.yml
+ratify2/

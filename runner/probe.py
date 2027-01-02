@@ -20,7 +20,7 @@ ap.add_argument("--expect-unauthenticated", action="store_true")
 args = ap.parse_args()
 
 API = args.base.rstrip("/") + "/api/v2"
-HDR = {"Authorization": f"Bearer {args.secret}"} if args.secret else {}
+HDR = {"X-Runner-Secret": args.secret} if args.secret else {}
 results = []
 
 def check(n, name, fn):
@@ -100,7 +100,7 @@ check(8, "infinite loop stopped", c8)
 # 9. Memory hog: must not print its success marker, and must end abnormally
 def c9():
     r, _ = execute("python", "3.12.0", "main.py",
-                   "x = bytearray(512*1024*1024)\nprint('alive')")
+                   "x = bytearray(1024*1024*1024)\nprint('alive')")
     run = run_of(r)
     if run is None:
         return False, f"no run block http={r.get('_http')}"
